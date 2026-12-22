@@ -139,10 +139,20 @@ function boxFromTokenInput() {
     }
     return null;
 }
+// 新页面 Turnstile 渲染在 closed shadow root 内, 脚本拿不到 iframe;
+// 只能从 token 隐藏域的父容器推算。复选框在 300x72 容器内约 (+20, +32),
+// 原固定 (+30, h/2) 会落到右侧 "Verify you are human" 文字上, 点不中复选框。
+function checkboxOffset(w, h) {
+    var x = 20;
+    if (w > 340) x = Math.round((w - 300) / 2) + 20;
+    if (h >= 60 && h <= 85) return {x: x, y: 32};
+    return {x: x, y: Math.round(h / 2)};
+}
 var hit = findWidget(document) || boxFromTokenInput();
 if (!hit) return null;
 var hr = hit.getBoundingClientRect();
-return {cx: Math.round(hr.x + 30), cy: Math.round(hr.y + hr.height / 2)};
+var off = checkboxOffset(hr.width, hr.height);
+return {cx: Math.round(hr.x + off.x), cy: Math.round(hr.y + off.y)};
 """
 
 # Turnstile 脚本异步渲染，轮询等待组件出现
