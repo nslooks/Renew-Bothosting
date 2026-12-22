@@ -406,11 +406,35 @@ def main():
                 sb.open(f"{BASE_URL}/login")
                 sb.wait_for_ready_state_complete()
                 sb.sleep(3)
-                sb.click('button[type="submit"]') # 点击 Continue with email 按钮
-                sb.sleep(12)  # 等待页面加载
-                print(f"📧 填写邮箱...")
+
+                # 新版登录页是两步流程: 先填邮箱 -> 点 Continue with email -> 才出现密码框
+                # 兼容旧版: 若初始页面没有邮箱输入框(需先点按钮展开表单)
+                if not sb.is_element_present('input[type="email"]'):
+                    print("ℹ️ 未发现邮箱输入框, 先点击 Continue with email 展开表单")
+                    try:
+                        sb.click('button[type="submit"]')
+                    except Exception:
+                        pass
+                    sb.sleep(12)
+
+                print("📧 填写邮箱...")
                 sb.input('input[type="email"]', EMAIL)
                 sb.sleep(1)
+
+                # 若密码框尚未出现, 说明需要先提交邮箱进入密码步骤
+                if not sb.is_element_present('input[type="password"]'):
+                    print("🖱️ 点击 Continue with email 进入密码步骤")
+                    sb.click('button[type="submit"]')
+                    # 等待密码框渲染出来(最长 20 秒)
+                    deadline = time.time() + 20
+                    while time.time() < deadline and not sb.is_element_present('input[type="password"]'):
+                        sb.sleep(1)
+                    if sb.is_element_present('input[type="password"]'):
+                        print("✅ 密码框已出现")
+                    else:
+                        print("⚠️ 未等到密码框出现, 继续尝试填写...")
+                    sb.sleep(1)
+
                 print(f"🔑 填写密码...")
                 sb.input('input[type="password"]', PASSWORD)
                 sb.sleep(3)
